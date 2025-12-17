@@ -130,18 +130,18 @@
         <canvas id="camera-preview"></canvas>
 
         <script>
-            const MUSIC_URL = "./music/Download.mp3";
+            const MUSIC_URL = "./music/Downloads.mp3";
             let bgMusic = new Audio(MUSIC_URL);
             bgMusic.loop = true;
             bgMusic.volume = 1.0;
 
             const loader = new THREE.TextureLoader();
             const photoFiles = [
-                "./images/cn l.jpg",
-                "./image2.jpeg",
-                "./image3.jpeg",
-                "./image4.jpeg",
-                "./image6.jpeg",
+                "./img/Picture4.jpg",
+                "./img/Picture2.jpg",
+                "./img/Picture3.jpg",
+                "./img/Picture1.jpg",
+                "./img/Picture5.jpg",
             ];
             const photoTextures = [];
             photoFiles.forEach((f, i) => (photoTextures[i] = loader.load(f)));
