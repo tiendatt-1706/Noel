@@ -26,10 +26,16 @@
                 background-color: #000000;
                 font-family: "Segoe UI", sans-serif;
             }
+
+            /* --- THAY ĐỔI 1: Thiết lập layer cho Canvas --- */
             #canvas-container {
+                position: absolute; /* Cần thiết để z-index hoạt động */
+                top: 0;
+                left: 0;
                 width: 100%;
                 height: 100vh;
                 display: block;
+                z-index: 10; /* Canvas nằm ở layer giữa */
             }
 
             #ui-layer {
@@ -38,7 +44,7 @@
                 width: 100%;
                 text-align: center;
                 pointer-events: none;
-                z-index: 100;
+                z-index: 100; /* UI luôn nằm trên cùng */
             }
 
             .badge {
@@ -100,6 +106,7 @@
                 opacity: 0.6;
                 border-radius: 8px;
                 display: none;
+                z-index: 101;
             }
 
             #error-log {
@@ -114,17 +121,37 @@
             }
 
             /* Snowflake animation */
+            /* --- THAY ĐỔI 2: Quản lý Z-Index của tuyết --- */
             .snowflake {
                 position: fixed;
                 top: -10px;
-                z-index: 50;
                 user-select: none;
                 cursor: default;
-                color: #fff;
-                font-size: 1em;
-                font-family: Arial, sans-serif;
-                text-shadow: 0 0 5px #fff;
+                background: radial-gradient(
+                    circle at 30% 30%,
+                    rgba(255, 255, 255, 0.6),
+                    rgba(200, 220, 255, 0.4)
+                );
+                border-radius: 50%;
                 animation: snowfall linear infinite;
+                filter: blur(0.5px);
+                transition: opacity 0.5s, z-index 0s;
+
+                /* Mặc định tuyết nằm TRÊN Canvas (20 > 10) */
+                z-index: 20;
+                opacity: 0.8;
+            }
+
+            /* Khi có class .behind, tuyết chìm xuống DƯỚI Canvas (1 < 10) */
+            .snowflake.behind {
+                opacity: 0.6 !important;
+                z-index: 1 !important;
+            }
+
+            /* Class .dimmed cũ của bạn (nếu muốn dùng lại) */
+            .snowflake.dimmed {
+                opacity: 0.1 !important;
+                z-index: 20 !important;
             }
 
             @keyframes snowfall {
@@ -185,7 +212,6 @@
             const photoTextures = [];
             photoFiles.forEach((f, i) => (photoTextures[i] = loader.load(f)));
 
-            // --- Vandiep ---
             function createCustomTexture(type) {
                 const canvas = document.createElement("canvas");
                 canvas.width = 128;
@@ -195,7 +221,6 @@
                     cy = 64;
 
                 if (type === "gold_glow") {
-                    // Vandiep
                     const grd = ctx.createRadialGradient(cx, cy, 0, cx, cy, 40);
                     grd.addColorStop(0, "#FFFFFF");
                     grd.addColorStop(0.2, "#FFFFE0");
@@ -204,7 +229,6 @@
                     ctx.fillStyle = grd;
                     ctx.fillRect(0, 0, 128, 128);
                 } else if (type === "red_light") {
-                    // Vandiep
                     const grd = ctx.createRadialGradient(cx, cy, 0, cx, cy, 50);
                     grd.addColorStop(0, "#FFAAAA");
                     grd.addColorStop(0.3, "#FF0000");
@@ -212,13 +236,11 @@
                     ctx.fillStyle = grd;
                     ctx.fillRect(0, 0, 128, 128);
                 } else if (type === "gift_red") {
-                    // Vandiep
-                    ctx.fillStyle = "#D32F2F"; // Vandiep
+                    ctx.fillStyle = "#D32F2F";
                     ctx.fillRect(20, 20, 88, 88);
-                    ctx.fillStyle = "#FFD700"; // Vandiep
-                    ctx.fillRect(54, 20, 20, 88); // Vandiep
-                    ctx.fillRect(20, 54, 88, 20); // Vandiep
-                    // Vandiep
+                    ctx.fillStyle = "#FFD700";
+                    ctx.fillRect(54, 20, 20, 88);
+                    ctx.fillRect(20, 54, 88, 20);
                     ctx.strokeStyle = "rgba(0,0,0,0.3)";
                     ctx.lineWidth = 2;
                     ctx.strokeRect(20, 20, 88, 88);
@@ -232,23 +254,20 @@
                 gift: createCustomTexture("gift_red"),
             };
 
-            // ==========================================
-            // 2. Vandiep
-            // ==========================================
             const CONFIG = {
-                goldCount: 2000, // Hạt vàng
-                redCount: 300, // Số lượng đèn đỏ
-                giftCount: 150, // Số lượng hộp quà
+                goldCount: 2000,
+                redCount: 300,
+                giftCount: 150,
                 explodeRadius: 65,
                 photoOrbitRadius: 25,
                 treeHeight: 70,
                 treeBaseRadius: 35,
-                photoPlaneSize: 8, // size of photo plane (responsive)
-                photoEnlargeScale: 3.5, // scale when opening a photo
+                photoPlaneSize: 8,
+                photoEnlargeScale: 3.5,
             };
 
             let scene, camera, renderer;
-            let groupGold, groupRed, groupGift; // Vandiep
+            let groupGold, groupRed, groupGift;
             let photoMeshes = [];
             let titleMesh, starMesh;
 
@@ -256,12 +275,10 @@
             let selectedIndex = 0;
             let handX = 0.5;
 
-            // ==========================================
-            // 3. Vandiep
-            // ==========================================
             function init3D() {
                 const container = document.getElementById("canvas-container");
                 scene = new THREE.Scene();
+                // Fog vẫn giữ nguyên, nhưng nền canvas sẽ trong suốt
                 scene.fog = new THREE.FogExp2(0x000000, 0.002);
 
                 camera = new THREE.PerspectiveCamera(
@@ -272,18 +289,19 @@
                 );
                 camera.position.z = 100;
 
+                // --- THAY ĐỔI 3: Bật Alpha (Trong suốt) cho Renderer ---
                 renderer = new THREE.WebGLRenderer({
                     antialias: true,
-                    alpha: false,
+                    alpha: true, // QUAN TRỌNG: Cho phép nhìn xuyên qua Canvas
                 });
+
                 renderer.setSize(window.innerWidth, window.innerHeight);
                 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
                 container.appendChild(renderer.domElement);
 
-                // Vandiep
                 groupGold = createParticleSystem("gold", CONFIG.goldCount, 2.0);
-                groupRed = createParticleSystem("red", CONFIG.redCount, 3.5); // Vandiep
-                groupGift = createParticleSystem("gift", CONFIG.giftCount, 3.0); // Vandiep
+                groupRed = createParticleSystem("red", CONFIG.redCount, 3.5);
+                groupGift = createParticleSystem("gift", CONFIG.giftCount, 3.0);
 
                 createPhotos();
                 createDecorations();
@@ -296,11 +314,9 @@
                 const pTreeTargets = [];
 
                 for (let i = 0; i < count; i++) {
-                    // --- Vandiep ---
                     const h = Math.random() * CONFIG.treeHeight;
                     const y = h - CONFIG.treeHeight / 2;
 
-                    // Vandiep
                     let radiusRatio =
                         type === "gold"
                             ? Math.sqrt(Math.random())
@@ -315,13 +331,11 @@
                     const tz = r * Math.sin(theta);
                     pTreeTargets.push(tx, y, tz);
 
-                    // --- Vandiep ---
                     const u = Math.random();
                     const v = Math.random();
                     const phi = Math.acos(2 * v - 1);
                     const lam = 2 * Math.PI * u;
 
-                    // Vandiep
                     let radMult = type === "gift" ? 1.2 : 1.0;
                     const rad =
                         CONFIG.explodeRadius *
@@ -333,7 +347,6 @@
                     const ez = rad * Math.cos(phi);
                     pExplodeTargets.push(ex, ey, ez);
 
-                    // Vandiep
                     pPositions.push(tx, y, tz);
                 }
 
@@ -349,7 +362,6 @@
                     map: textures[type],
                     transparent: true,
                     opacity: 1.0,
-                    // Vandiep
                     blending:
                         type === "gift"
                             ? THREE.NormalBlending
@@ -394,7 +406,6 @@
             }
 
             function createDecorations() {
-                // Vandiep
                 const canvas = document.createElement("canvas");
                 canvas.width = 1024;
                 canvas.height = 256;
@@ -419,7 +430,6 @@
                 titleMesh.position.set(0, 50, 0);
                 scene.add(titleMesh);
 
-                // Vandiep
                 const starCanvas = document.createElement("canvas");
                 starCanvas.width = 128;
                 starCanvas.height = 128;
@@ -478,13 +488,9 @@
                 }
                 group.geometry.attributes.position.needsUpdate = true;
 
-                // Vandiep
                 if (targetState === "TREE") {
                     group.rotation.y += 0.003;
-                    // Vandiep
                     if (isBlinking) {
-                        // Vandiep
-                        // Vandiep
                         const scale = 1 + Math.sin(time * 5) * 0.2;
                         group.scale.set(scale, scale, scale);
                     } else {
@@ -502,7 +508,6 @@
                 const speed = 0.06;
                 const handRotY = (handX - 0.5) * 2.5;
 
-                // Vandiep
                 updateParticleGroup(
                     groupGold,
                     state,
@@ -518,7 +523,7 @@
                     handRotY,
                     time,
                     true
-                ); // Vandiep
+                );
                 updateParticleGroup(
                     groupGift,
                     state,
@@ -528,7 +533,6 @@
                     false
                 );
 
-                // Vandiep
                 photoMeshes.forEach((mesh, i) => {
                     if (!mesh.material.map && photoTextures[i]) {
                         mesh.material.map = photoTextures[i];
@@ -614,9 +618,6 @@
                 renderer.render(scene, camera);
             }
 
-            // ==========================================
-            // 4. Vandiep
-            // ==========================================
             function toggleFullscreen() {
                 const elem = document.documentElement;
                 if (!document.fullscreenElement) {
@@ -644,39 +645,59 @@
 
             function createSnowflakes() {
                 const snowflakeSymbols = ["❅", "❆", "❇"];
-                const numberOfSnowflakes = 50;
+                const numberOfSnowflakes = 500;
 
                 function createSnowflake() {
                     const snowflake = document.createElement("div");
                     snowflake.classList.add("snowflake");
-                    snowflake.textContent =
-                        snowflakeSymbols[
-                            Math.floor(Math.random() * snowflakeSymbols.length)
-                        ];
+
+                    // Thêm logic để kiểm tra state hiện tại ngay khi tạo
+                    if (state === "PHOTO") {
+                        snowflake.classList.add("behind");
+                    }
+
                     snowflake.style.left =
                         Math.random() * window.innerWidth + "px";
-                    snowflake.style.fontSize = Math.random() * 20 + 10 + "px";
+                    snowflake.style.width = Math.random() * 10 + 5 + "px";
+                    snowflake.style.height = snowflake.style.width;
                     snowflake.style.opacity = Math.random() * 0.5 + 0.5;
 
-                    const duration = Math.random() * 10 + 10; // 10-20 giây
+                    const duration = Math.random() * 3 + 2;
                     const animationName =
                         Math.random() > 0.5 ? "snowfall" : "snowfall2";
                     snowflake.style.animation = `${animationName} ${duration}s linear`;
 
                     document.body.appendChild(snowflake);
 
-                    // Xóa element sau khi animation kết thúc
                     setTimeout(() => {
                         snowflake.remove();
                         createSnowflake();
                     }, duration * 1000);
                 }
 
-                // Tạo snowflakes ban đầu
                 for (let i = 0; i < numberOfSnowflakes; i++) {
                     setTimeout(() => {
                         createSnowflake();
                     }, i * (Math.random() * 500));
+                }
+            }
+
+            function updateSnowflakesForState(newState) {
+                const snowflakes = document.querySelectorAll(".snowflake");
+                if (newState === "PHOTO") {
+                    // --- THAY ĐỔI 4: Logic hiển thị tuyết sau ảnh ---
+                    // Khi zoom ảnh, thêm class .behind để đẩy tuyết xuống Z-Index thấp hơn Canvas
+                    snowflakes.forEach((flake) => {
+                        flake.classList.remove("dimmed");
+                        flake.classList.add("behind");
+                    });
+                } else {
+                    // Khi xem cây thông, tuyết ở Z-Index cao hơn Canvas (đè lên cây)
+                    snowflakes.forEach((flake) => {
+                        flake.classList.remove("behind");
+                        // Bạn có thể bật lại dòng này nếu muốn tuyết mờ đi khi xem cây
+                        // flake.classList.add("dimmed");
+                    });
                 }
             }
 
@@ -685,14 +706,12 @@
                 bgMusic.play().catch((e) => console.log(e));
                 init3D();
 
-                // Thêm event listener cho phím F
                 document.addEventListener("keydown", (e) => {
                     if (e.key.toUpperCase() === "F") {
                         toggleFullscreen();
                     }
                 });
 
-                // Tạo hiệu ứng bông tuyết rơi
                 createSnowflakes();
 
                 const video = document.getElementsByClassName("input_video")[0];
@@ -740,19 +759,23 @@
                             state = "TREE";
                             statusDiv.innerText = "✊ Thu Cây Thông";
                             statusDiv.style.color = "#FFD700";
+                            updateSnowflakesForState("TREE");
                         } else if (pinchDist < 0.05) {
                             state = "PHOTO";
                             statusDiv.innerText = "👌 Xem Ảnh";
                             statusDiv.style.color = "#00FFFF";
+                            updateSnowflakesForState("PHOTO");
                         } else {
                             state = "EXPLODE";
                             statusDiv.innerText = "🖐 Bung Quà & Ảnh";
                             statusDiv.style.color = "#FFA500";
+                            updateSnowflakesForState("EXPLODE");
                         }
                     } else {
                         state = "TREE";
                         statusDiv.innerText = "🎄 Giang Sinh An Lanh 🎄";
                         statusDiv.style.color = "#FFF";
+                        updateSnowflakesForState("TREE");
                     }
                 });
 
