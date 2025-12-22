@@ -112,6 +112,44 @@
                 z-index: 999;
                 padding: 10px;
             }
+
+            /* Snowflake animation */
+            .snowflake {
+                position: fixed;
+                top: -10px;
+                z-index: 50;
+                user-select: none;
+                cursor: default;
+                color: #fff;
+                font-size: 1em;
+                font-family: Arial, sans-serif;
+                text-shadow: 0 0 5px #fff;
+                animation: snowfall linear infinite;
+            }
+
+            @keyframes snowfall {
+                0% {
+                    transform: translateY(0px) translateX(0px) rotateZ(0deg);
+                    opacity: 1;
+                }
+                100% {
+                    transform: translateY(100vh) translateX(100px)
+                        rotateZ(360deg);
+                    opacity: 0;
+                }
+            }
+
+            @keyframes snowfall2 {
+                0% {
+                    transform: translateY(0px) translateX(0px) rotateZ(0deg);
+                    opacity: 1;
+                }
+                100% {
+                    transform: translateY(100vh) translateX(-100px)
+                        rotateZ(-360deg);
+                    opacity: 0;
+                }
+            }
         </style>
     </head>
     <body>
@@ -120,7 +158,8 @@
             <div id="status" class="badge">🎄 Giang Sinh An Lanh 🎄</div>
             <div class="guide">
                 🖐 <b>Xòe:</b> Bung Quà & Đèn &nbsp;|&nbsp; 👌 <b>Pinch:</b> Xem
-                ảnh &nbsp;|&nbsp; ✊ <b>Nắm:</b> Thu cây
+                ảnh &nbsp;|&nbsp; ✊ <b>Nắm:</b> Thu cây &nbsp;|&nbsp;
+                <b>F:</b> Toàn Màn Hình
             </div>
             <button id="btnStart" onclick="startSystem()">BẮT ĐẦU</button>
         </div>
@@ -137,11 +176,11 @@
 
             const loader = new THREE.TextureLoader();
             const photoFiles = [
-                "./img/Picture5.jpg",
-                "./img/Picture3.jpg",
-                "./img/Picture2.jpg",
-                "./img/Picture4.jpg",
-                "./img/Picture1.jpg",
+                "./img/5.jpg",
+                "./img/3.jpg",
+                "./img/1.jpg",
+                "./img/5.jpg",
+                "./img/1.jpg",
             ];
             const photoTextures = [];
             photoFiles.forEach((f, i) => (photoTextures[i] = loader.load(f)));
@@ -578,10 +617,83 @@
             // ==========================================
             // 4. Vandiep
             // ==========================================
+            function toggleFullscreen() {
+                const elem = document.documentElement;
+                if (!document.fullscreenElement) {
+                    if (elem.requestFullscreen) {
+                        elem.requestFullscreen();
+                    } else if (elem.webkitRequestFullscreen) {
+                        elem.webkitRequestFullscreen();
+                    } else if (elem.mozRequestFullScreen) {
+                        elem.mozRequestFullScreen();
+                    } else if (elem.msRequestFullscreen) {
+                        elem.msRequestFullscreen();
+                    }
+                } else {
+                    if (document.exitFullscreen) {
+                        document.exitFullscreen();
+                    } else if (document.webkitExitFullscreen) {
+                        document.webkitExitFullscreen();
+                    } else if (document.mozCancelFullScreen) {
+                        document.mozCancelFullScreen();
+                    } else if (document.msExitFullscreen) {
+                        document.msExitFullscreen();
+                    }
+                }
+            }
+
+            function createSnowflakes() {
+                const snowflakeSymbols = ["❅", "❆", "❇"];
+                const numberOfSnowflakes = 50;
+
+                function createSnowflake() {
+                    const snowflake = document.createElement("div");
+                    snowflake.classList.add("snowflake");
+                    snowflake.textContent =
+                        snowflakeSymbols[
+                            Math.floor(Math.random() * snowflakeSymbols.length)
+                        ];
+                    snowflake.style.left =
+                        Math.random() * window.innerWidth + "px";
+                    snowflake.style.fontSize = Math.random() * 20 + 10 + "px";
+                    snowflake.style.opacity = Math.random() * 0.5 + 0.5;
+
+                    const duration = Math.random() * 10 + 10; // 10-20 giây
+                    const animationName =
+                        Math.random() > 0.5 ? "snowfall" : "snowfall2";
+                    snowflake.style.animation = `${animationName} ${duration}s linear`;
+
+                    document.body.appendChild(snowflake);
+
+                    // Xóa element sau khi animation kết thúc
+                    setTimeout(() => {
+                        snowflake.remove();
+                        createSnowflake();
+                    }, duration * 1000);
+                }
+
+                // Tạo snowflakes ban đầu
+                for (let i = 0; i < numberOfSnowflakes; i++) {
+                    setTimeout(() => {
+                        createSnowflake();
+                    }, i * (Math.random() * 500));
+                }
+            }
+
             function startSystem() {
                 document.getElementById("btnStart").style.display = "none";
                 bgMusic.play().catch((e) => console.log(e));
                 init3D();
+
+                // Thêm event listener cho phím F
+                document.addEventListener("keydown", (e) => {
+                    if (e.key.toUpperCase() === "F") {
+                        toggleFullscreen();
+                    }
+                });
+
+                // Tạo hiệu ứng bông tuyết rơi
+                createSnowflakes();
 
                 const video = document.getElementsByClassName("input_video")[0];
                 const canvas = document.getElementById("camera-preview");
